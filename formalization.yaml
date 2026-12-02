@@ -1,0 +1,149 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Characterizing Generically Haar-Null Sets in the Real Line (MathOverflow 290315)"
+  description: >-
+    Unconditional Lean 4 resolution of both conjectures of MathOverflow question
+    290315 (posed by Taras Banakh, January 9, 2018) and the real-line case of
+    the corresponding open problem of Banakh, Glab, Jablonska, and Swaczyna
+    (Dissertationes Mathematicae 564, 2021), with companion AMS LaTeX paper in
+    paper/mathoverflow_290315.tex. Proves that an analytic (in particular, any
+    Borel) subset of R is generically Haar-null in the sense of Dodos if and
+    only if it is covered by countably many compact (equivalently, closed)
+    Lebesgue-null sets, thereby refuting Banakh's Conjecture 1 and the
+    conjunction of both conjectures, proving Banakh's Conjecture 2 via an
+    explicit fat-Cantor G_delta witness, and giving a complete classification of
+    Dodos's trichotomy for Borel subsets of R.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.CA", "math.LO", "math.GN"]
+  msc2020: ["28A05", "28C10", "03E15", "54E52", "60B10"]
+
+sources:
+  - title: "Characterizing Generically Haar-Null Sets in the Real Line"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/mathoverflow_290315.tex"
+    relationship: "other"
+    note: "Original characterization of analytic and Borel generically Haar-null subsets of R as the sigma-ideal E of countable unions of compact Lebesgue-null sets, via Suslin-tree E-pruning, multiscale Baire category and Lebesgue-density refinement in ProbabilityMeasure R, and Konig extraction, together with the fat-Cantor G_delta witness for Conjecture 2, Borel trichotomy classification, Lean 4 formalization, and standalone AMS LaTeX paper (paper/mathoverflow_290315.tex, paper/mathoverflow_290315.pdf)."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "On generically Haar-null sets in the real line"
+    contributors:
+      - name: "Taras Banakh"
+        role: "problem-proposer"
+    id: "https://mathoverflow.net/questions/290315"
+    type: "web post"
+    location: "https://mathoverflow.net/questions/290315"
+    relationship: "background"
+    note: "MathOverflow question 290315 (January 9, 2018) formulating Conjectures 1 and 2 on Borel generically Haar-null subsets of the real line."
+    license: "CC-BY-SA-4.0"
+    author_endorsement: "not-contacted"
+  - title: "Haar-I sets: looking at small sets in Polish groups through compact glasses"
+    authors:
+      - "Taras Banakh"
+      - "Szymon Glab"
+      - "Eliza Jablonska"
+      - "Jaroslaw Swaczyna"
+    id: "https://doi.org/10.4064/dm812-2-2021"
+    type: "paper"
+    location: "Dissertationes Mathematicae 564 (2021), 1-105 (arXiv:1803.06712)"
+    relationship: "background"
+    note: "Records the inclusion chain between countable unions of closed Haar-null sets, the Borel-hull generically Haar-null sigma-ideal GHN, and meager Haar-null sets on locally compact Polish groups, and asks whether both inclusions are strict; settled on R by borel_hull_genHaarNull_iff_closed and conjecture_two."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "Dichotomies of the set of test measures of a Haar-null set"
+    authors:
+      - "Pandelis Dodos"
+    id: "https://doi.org/10.1007/BF02984404"
+    type: "paper"
+    location: "Israel Journal of Mathematics 144 (2004), 15-28"
+    relationship: "background"
+    note: "Introduces generically Haar-null sets and establishes the topological trichotomy (empty, dense and meager, or comeager) for the set of test probability measures of an analytic set, classified on R by borel_testMeasures_trichotomy."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+
+status:
+  scope: >-
+    Complete, self-contained characterization of analytic and Borel generically
+    Haar-null subsets of R as the sigma-ideal E of countable unions of compact
+    (equivalently, closed) Lebesgue-null sets, refuting Banakh's Conjecture 1
+    and the conjunctive MathOverflow 290315 statement, proving Banakh's
+    Conjecture 2, establishing the Borel-hull identity GHN = E on R, and
+    classifying all three regimes of Dodos's trichotomy for Borel subsets of R.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini"]
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system performing mathematical proof discovery, Lean 4 formalization, independent referee and comparator verification, and companion AMS LaTeX paper authoring."
+      cost:
+        wall_time: "approximately 90 minutes end-to-end"
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from MathOverflow question 290315; formalized directly over eleven fine-grained Mathlib imports without sorry, decide tactic, native_decide, heartbeat overrides, or custom axioms, and audited independently."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents discovered the Suslin-pruning and multiscale Lebesgue-density category characterization and fat-Cantor G_delta witness, wrote Mathoverflow290315.lean, and prepared paper/mathoverflow_290315.tex."
+
+fidelity:
+  divergences: "none known"
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel and comparator across all seven exported main theorems (zero sorry, zero decide tactic or native_decide, zero maxHeartbeats overrides, depending solely on propext, Classical.choice, and Quot.sound), verbatim fidelity audit against MathOverflow question 290315, and programmatic declaration-level alignment check against paper/mathoverflow_290315.tex."
+
+alignment:
+  namespace: "Mathoverflow290315"
+  statements:
+    - source: "Corollary 1.3(3) (paper/mathoverflow_290315.tex); disproof of conjunctive MathOverflow 290315 statement"
+      lean: "Mathoverflow290315.mathoverflow_290315"
+      module: "Mathoverflow290315"
+      status: "proved"
+      note: "Refutes the conjunction of Banakh's Conjectures 1 and 2 on Borel generically Haar-null subsets of R."
+    - source: "Theorem 1.1 (paper/mathoverflow_290315.tex); analytic characterization of generic Haar-nullness"
+      lean: "Mathoverflow290315.analytic_genHaarNull_iff"
+      module: "Mathoverflow290315"
+      status: "proved"
+      note: "Proves that an analytic set A in R is generically Haar-null if and only if A is covered by countably many compact Lebesgue-null sets."
+    - source: "Theorem 1.1 (paper/mathoverflow_290315.tex); Borel characterization of generic Haar-nullness"
+      lean: "Mathoverflow290315.borel_genHaarNull_iff"
+      module: "Mathoverflow290315"
+      status: "proved"
+      note: "Proves that a Borel set A in R is generically Haar-null if and only if A is covered by countably many compact Lebesgue-null sets."
+    - source: "Corollary 1.2 (paper/mathoverflow_290315.tex); Borel-hull identity with sigma-closed-null ideal"
+      lean: "Mathoverflow290315.borel_hull_genHaarNull_iff_closed"
+      module: "Mathoverflow290315"
+      status: "proved"
+      note: "Proves that an arbitrary subset of R is contained in a Borel generically Haar-null set if and only if it is covered by countably many closed Lebesgue-null sets."
+    - source: "Corollary 1.3(1) (paper/mathoverflow_290315.tex); disproof of Banakh's Conjecture 1"
+      lean: "Mathoverflow290315.not_conjecture_one"
+      module: "Mathoverflow290315"
+      status: "proved"
+      note: "Proves that no Borel generically Haar-null subset of R fails to be covered by countably many compact Lebesgue-null sets."
+    - source: "Corollary 1.3(2) (paper/mathoverflow_290315.tex); proof of Banakh's Conjecture 2"
+      lean: "Mathoverflow290315.conjecture_two"
+      module: "Mathoverflow290315"
+      status: "proved"
+      note: "Constructs a Borel (G_delta), meager, Lebesgue-null subset of R that is not generically Haar-null."
+    - source: "Corollary 1.4 (paper/mathoverflow_290315.tex); classification of Dodos's Borel trichotomy on R"
+      lean: "Mathoverflow290315.borel_testMeasures_trichotomy"
+      module: "Mathoverflow290315"
+      status: "proved"
+      note: "Classifies when testMeasures A is empty, dense and meager, or comeager in ProbabilityMeasure R for every Borel set A in R."
+
+acknowledgements: "Built with Lean 4 and Mathlib by the mathlib community. Problem statement sourced from MathOverflow question 290315, posed by Taras Banakh."

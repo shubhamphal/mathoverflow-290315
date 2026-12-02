@@ -1,0 +1,19 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow290315.mathoverflow_290315",
+    "Mathoverflow290315.analytic_genHaarNull_iff",
+    "Mathoverflow290315.borel_genHaarNull_iff",
+    "Mathoverflow290315.borel_hull_genHaarNull_iff_closed",
+    "Mathoverflow290315.not_conjecture_one",
+    "Mathoverflow290315.conjecture_two",
+    "Mathoverflow290315.borel_testMeasures_trichotomy"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

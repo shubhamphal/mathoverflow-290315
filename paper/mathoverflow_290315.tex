@@ -1,0 +1,537 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{array}
+\usepackage[expansion=false]{microtype}
+\usepackage{booktabs}
+\usepackage[margin=1.1in]{geometry}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\emergencystretch}{1.5em}
+\raggedbottom
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\leandecl}[2]{\texttt{#1} (line~#2)}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\cE}{\mathcal{E}}
+\newcommand{\cM}{\mathcal{M}}
+\newcommand{\cN}{\mathcal{N}}
+\newcommand{\cGHN}{\mathcal{GHN}}
+\newcommand{\Prob}{P(\R)}
+
+\title[Generically Haar-Null Sets in the Real Line]{Characterizing Generically Haar-Null Sets\\in the Real Line}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+\date{December 2026}
+
+\subjclass[2020]{Primary 28A05, 28C10; Secondary 03E15, 54E52, 60B10}
+\keywords{Generically Haar-null set, test measure, weak topology on probability measures, $\sigma$-ideal of compact null sets, analytic set, Lebesgue density theorem, Baire category, Lean~4 formalization}
+
+\begin{document}
+
+\begin{abstract}
+Let $\Prob$ denote the Polish space of Borel probability measures on $\R$ equipped with the weak topology. Following Dodos, a subset $A \subseteq \R$ is called \emph{generically Haar-null} if the set $T(A) = \{\mu \in \Prob : \forall x \in \R,\ \mu(A + x) = 0\}$ of its test measures is comeager in $\Prob$. Resolving both conjectures posed by Banakh (MathOverflow~290315, 2018) as well as the real-line case of an open problem of Banakh, G\l{}\k{a}b, Jab\l{}o\'nska, and Swaczyna (\emph{Dissertationes Math.}~564, 2021), we prove that an analytic set $A \subseteq \R$ is generically Haar-null if and only if $A$ can be covered by countably many compact (equivalently, closed) Lebesgue-null sets, that is, $A$ lies in the classical $\sigma$-ideal $\cE$. In particular, Banakh's first conjecture is false, whereas his second conjecture is true: a dense $G_\delta$ Lebesgue-null subset of the Lebesgue support of a fat Cantor set is Borel, meager, and Lebesgue-null, yet not generically Haar-null. We also obtain a complete measure-and-$\cE$ classification of Dodos's trichotomy for $T(A)$ over all Borel (and analytic) sets $A \subseteq \R$. The necessity proof combines hereditary $\cE$-pruning of a Suslin representation with a multiscale Baire category and Lebesgue-density refinement in $\Prob$ coupled with K\"onig tree extraction. All results have been formalized and mechanically verified in Lean~4 using Mathlib.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+In a Polish topological group $G$, Christensen~\cite{Christensen1972} (and independently Hunt, Sauer, and Yorke~\cite{HuntSauerYorke1992} in the language of prevalence) defined a universally measurable set $A \subseteq G$ to be \emph{Haar-null} if there exists a Borel probability measure $\mu$ on $G$ such that $\mu(gAh) = 0$ for all $g, h \in G$; on locally compact groups this notion coincides with vanishing Haar measure. Motivated by the descriptive complexity and size of the witness set of such \emph{test measures}, Dodos~\cite{Dodos2004a,Dodos2004b,Dodos2009} introduced \emph{generically Haar-null} sets by requiring the set of test measures to be comeager in the Polish space $P(G)$ of Borel probability measures on $G$ with the weak topology; see Elekes and Nagy~\cite{ElekesNagy2020} for a comprehensive survey.
+
+Specialize to the additive group $G = \R$, write $\lambda$ for one-dimensional Lebesgue outer measure on $\R$, and write $\Prob$ for the space of Borel probability measures on $\R$ endowed with the weak topology (the coarsest topology making $\mu \mapsto \int_{\R} f\,d\mu$ continuous for every bounded continuous function $f : \R \to \R$). For any subset $A \subseteq \R$, let
+\begin{equation}\label{eq:test-measures}
+  T(A) \coloneqq \bigl\{\mu \in \Prob : \forall x \in \R,\ \mu(A + x) = 0\bigr\},
+\end{equation}
+where $\mu(E)$ denotes the $\mu$-outer measure of $E \subseteq \R$ and $A + x = \{y + x : y \in A\}$. A set $A \subseteq \R$ is \emph{generically Haar-null} if $T(A)$ is comeager in $\Prob$, meaning that $T(A)$ contains a countable intersection of dense open subsets of $\Prob$ (equivalently, $\Prob \setminus T(A)$ is meager). Write $\cN$ for the $\sigma$-ideal of Lebesgue-null subsets of $\R$, $\cM$ for the $\sigma$-ideal of meager subsets of $\R$, and $\cE$ (also denoted $\sigma\overline{\cN}$) for the $\sigma$-ideal of subsets of $\R$ covered by countably many closed---equivalently, by $\sigma$-compactness of $\R$, compact---Lebesgue-null sets; for background on $\cE$ and its role in cardinal invariants and descriptive set theory, see Oxtoby~\cite{Oxtoby1980}, Bartoszy\'nski and Shelah~\cite{BartoszynskiShelah1992}, Solecki~\cite{Solecki1994}, and Laczkovich~\cite{Laczkovich1998}.
+
+Dodos proved that every closed (hence every $\sigma$-compact) Haar-null set is generically Haar-null~\cite{Dodos2004a,Dodos2004b}, that every analytic generically Haar-null subset of a locally compact Polish group is both meager and Haar-null~\cite{Dodos2004b}, and that for every analytic set $A$, the witness set $T(A)$ obeys a sharp topological trichotomy: it is either empty, dense and meager, or comeager~\cite{Dodos2004a}. Thus, among analytic subsets of $\R$,
+\[
+  \cE \subseteq \cGHN_{\mathrm{an}} \subseteq \cN \cap \cM,
+\]
+where $\cGHN_{\mathrm{an}}$ denotes the class of analytic generically Haar-null sets.
+
+On January~9, 2018, Banakh~\cite{Banakh2018} asked on MathOverflow (Question~290315) to clarify the relationship between $\cE$, generic Haar-nullness, and $\cN \cap \cM$ for Borel subsets of $\R$, formulating two explicit conjectures:
+\begin{itemize}
+  \item \textbf{Conjecture~1.} There exists a Borel generically Haar-null set $A \subseteq \R$ that cannot be covered by countably many compact Haar-null sets.
+  \item \textbf{Conjecture~2.} There exists a Borel meager Haar-null set $A \subseteq \R$ that is not generically Haar-null.
+\end{itemize}
+Subsequently, Banakh, G\l{}\k{a}b, Jab\l{}o\'nska, and Swaczyna~\cite{BanakhGlabJablonskaSwaczyna2021} placed generic Haar-nullness into the general framework of Haar-$\mathcal{I}$ sets, defining the Borel-hull $\sigma$-ideal $\cGHN$ of subsets of a locally compact Polish group $G$ contained in a Borel generically Haar-null set, recording the inclusions $\sigma\overline{\cN} \subseteq \cGHN \subseteq \cN \cap \cM$, and posing as an open problem whether both inclusions $\sigma\overline{\cN} \ne \cGHN \ne \cN \cap \cM$ are strict in every non-discrete locally compact Polish group.
+
+In this paper we completely settle both of Banakh's conjectures on $\R$---and answer the open problem of~\cite{BanakhGlabJablonskaSwaczyna2021} in the negative on $\R$---by proving that the lower inclusion is in fact an equality for all analytic subsets of $\R$, while the upper inclusion is strict already at the level of $G_\delta$ sets. Recall that a set $A \subseteq \R$ is \emph{analytic} ($\mathbf{\Sigma}^1_1$) if $A = \emptyset$ or $A = \varphi(\N^\N)$ for a continuous map $\varphi : \N^\N \to \R$ from the Baire space $\N^\N$ equipped with the product of discrete topologies~\cite{Kechris1995}. Every Borel subset of $\R$ is analytic.
+
+\begin{theorem}[Main characterization; \leandecl{analytic\_genHaarNull\_iff}{2170}]\label{thm:analytic}
+Let $A \subseteq \R$ be an analytic set. The following are equivalent:
+\begin{enumerate}
+  \item[\textup{(1)}] $A$ is generically Haar-null, i.e., $T(A)$ is comeager in $\Prob$;
+  \item[\textup{(2)}] $A \in \cE$, i.e., there exists a sequence $(K_n)_{n \in \N}$ of compact subsets of $\R$ with $\lambda(K_n) = 0$ for all $n$ and $A \subseteq \bigcup_{n \in \N} K_n$.
+\end{enumerate}
+In particular, this equivalence holds for every Borel set $A \subseteq \R$ \textup{(}see \leandecl{borel\_genHaarNull\_iff}{2178}\textup{)}.
+\end{theorem}
+
+The key step in proving $(1) \Rightarrow (2)$ actually yields a stronger conclusion: whenever $A \subseteq \R$ is analytic and $A \notin \cE$, the witness set $T(A)$ is \emph{meager} in $\Prob$ (Theorem~\ref{thm:meagre}). Since $\Prob$ is a Baire space, a comeager subset cannot be meager.
+
+Passing to Borel hulls yields the exact identity $\cGHN = \sigma\overline{\cN} = \cE$ on $\R$.
+
+\begin{corollary}[Borel-hull identity; \leandecl{borel\_hull\_genHaarNull\_iff\_closed}{2187}]\label{cor:borel-hull}
+For an arbitrary subset $A \subseteq \R$, there exists a Borel generically Haar-null set $B \subseteq \R$ with $A \subseteq B$ if and only if there exists a sequence $(F_n)_{n \in \N}$ of closed sets $F_n \subseteq \R$ with $\lambda(F_n) = 0$ and $A \subseteq \bigcup_{n \in \N} F_n$.
+\end{corollary}
+
+Theorem~\ref{thm:analytic} immediately refutes Banakh's Conjecture~1 and, paired with a classical dense $G_\delta$ construction inside a fat Cantor set, confirms Conjecture~2, thereby disproving the conjunction of both conjectures as well.
+
+\begin{corollary}[Resolution of MathOverflow~290315; \leandecl{mathoverflow\_290315}{2248}]\label{cor:mo}
+\leavevmode
+\begin{enumerate}
+  \item[\textup{(1)}] \textup{(Conjecture~1 is false; \leandecl{not\_conjecture\_one}{2205}.)} There is no Borel generically Haar-null set $A \subseteq \R$ outside $\cE$.
+  \item[\textup{(2)}] \textup{(Conjecture~2 is true; \leandecl{conjecture\_two}{2213}.)} There exists a Borel \textup{(}indeed $G_\delta$\textup{)}, meager, Lebesgue-null set $A \subseteq [0, 1]$ that is not generically Haar-null.
+  \item[\textup{(3)}] Consequently, the conjunction of Conjectures~1 and~2 is false, and on $\R$ one has $\sigma\overline{\cN} = \cGHN \subsetneq \cN \cap \cM$.
+\end{enumerate}
+\end{corollary}
+
+Finally, combining Theorem~\ref{thm:meagre} with the density of smooth probability densities and Fubini's theorem yields an explicit classification of all three regimes of Dodos's trichotomy~\cite{Dodos2004a} on $\R$.
+
+\begin{corollary}[Borel trichotomy; \leandecl{borel\_testMeasures\_trichotomy}{2222}]\label{cor:trichotomy}
+For every Borel set $A \subseteq \R$, the set $T(A) \subseteq \Prob$ satisfies:
+\begin{enumerate}
+  \item[\textup{(1)}] $T(A) = \emptyset$ if and only if $\lambda(A) \ne 0$;
+  \item[\textup{(2)}] $T(A)$ is dense and meager in $\Prob$ if and only if $\lambda(A) = 0$ and $A \notin \cE$;
+  \item[\textup{(3)}] $T(A)$ is comeager in $\Prob$ if and only if $A \in \cE$.
+\end{enumerate}
+\end{corollary}
+
+\subsection*{Proof overview}
+Suppose $A \subseteq \R$ is analytic and $A \notin \cE$. By $\sigma$-additivity of $\cE$, we fix an integer $R \ge 1$ such that $A \cap (-R, R) \notin \cE$, represent $A = \varphi(\N^\N)$ continuously, and set $W = \varphi^{-1}((-R, R))$. Following the classical Cantor--Bendixson/Solecki pruning paradigm, we discard from $W$ all points possessing a neighborhood whose $\varphi$-image lies in $\cE$. By second-countability of $\N^\N$, the surviving pruned set $P$ still satisfies $\varphi(P) \notin \cE$, and for every finite word $s \in \N^{<\omega}$ with $P_s = P \cap N_s \ne \emptyset$ (where $N_s$ is the basic cylinder extending $s$), the compact set $K_s = \overline{\varphi(P_s)} \subseteq [-R, R]$ has strictly positive Lebesgue measure $\lambda(K_s) > 0$.
+
+If we merely knew that $A$ was compact, this step would already contradict $\lambda(A) = 0$, because $K_s \subseteq A$. For a general Borel or analytic set $A$, the individual closures $K_s$ need not lie in $A$; only a nested intersection $\bigcap_{k=0}^\infty H_k$ along finite tree slices $T_k \subseteq \N^{<\omega}$ in which every word of $T_{k+1}$ strictly extends a word of $T_k$ is forced back into $\varphi(\N^\N) = A$, by K\"onig's lemma and continuity of $\varphi$ (Lemma~\ref{lem:konig}). The crucial challenge is therefore to preserve a uniform lower bound on the translation-averaged mass
+\[
+  \frac{1}{b - a} \int_a^b \mu(H_k + x)\,dx = \frac{1}{b - a} \int_{\R} \lambda\bigl(H_k \cap (y - b, y - a)\bigr)\,d\mu(y)
+\]
+while passing from $H_k = \bigcup_{s \in T_k} K_s$ to a strictly deeper slice $H_{k+1} = \bigcup_{t \in T_{k+1}} K_t$ on an open subset of any prescribed nonempty open set $U \subseteq \Prob$.
+
+To cross a single level $k \to k + 1$ with controlled loss from $c_k = c_0(1 + 2^{-k})$ to $c_{k+1} = c_0(1 + 2^{-(k+1)})$ (Lemma~\ref{lem:next-cell}), we set $\theta = \sqrt{c_{k+1}/c_k} \in (0, 1)$ and select a finitely supported atomic probability measure $\nu = \sum_{i=1}^r w_i \delta_{y_i}$ in the target open set $V \subseteq \Prob$ (Lemma~\ref{lem:atomic-dense}). An averaging step produces $x_1 \in (a, b)$ such that the active atoms $S = \{i : y_i - x_1 \in H_k\}$ have total weight exceeding $c_k$. Near each $y_i - x_1 \in K_{s_i}$, continuity of $\varphi$ and the Lebesgue density theorem yield a strictly extending node $t_i \succ s_i$ with $P_{t_i} \ne \emptyset$ and $\mathrm{diam}(K_{t_i}) \le 2^{-(k+1)}$, together with a Lebesgue density point $z_i' \in K_{t_i}$ arbitrarily close to $y_i - x_1$ (Lemma~\ref{lem:density}). Perturbing $y_i$ to $y_i' = z_i' + x_1$ for $i \in S$ keeps the atomic measure inside $V$, and at a sufficiently small common scale $\eta \le 2^{-(k+2)}$ the single open union $\Omega = \bigcup_{i \in S} (y_i' - \eta/4, y_i' + \eta/4)$ has the property that every $u \in \Omega$ sees relative density at least $\theta$ of $H_{k+1} = \bigcup_{i \in S} K_{t_i}$ on $(u - b', u - a')$ for $(a', b') = (x_1 - \eta, x_1 + \eta)$. Intersecting $V$ with the Portmanteau-open set $\{\mu : \mu(\Omega) > \theta c_k\}$ restores the invariant with threshold $\theta^2 c_k = c_{k+1}$ and simultaneously forces $\mu(\mathrm{Th}_{2^{-(k+1)}}(H_{k+1}) + x) \ge c_0$ for all $x \in [a', b']$.
+
+Zorn's lemma organizes these local refinements into a sequence of dense open sets $G_k = \bigcup_{C \in \mathcal{F}_k} U_C$ built from pairwise disjoint open cells at each level $k$, with every cell of $\mathcal{F}_{k+1}$ refining a unique parent in $\mathcal{F}_k$. Every $\mu$ in the comeager set $\bigcap_{k=0}^\infty G_k$ follows a coherent branch $(C_k)_{k \in \N}$ along which the nested intervals $[a_k, b_k]$ share a shift $x_* \in \bigcap_{k=0}^\infty [a_k, b_k]$ and the open $2^{-k}$-thickenings $V_k = \mathrm{Th}_{2^{-k}}(H_k)$ satisfy $\mu(V_k + x_*) \ge c_0 > 0$ for all $k \ge 1$. By reverse Fatou, $\mu(\limsup_k (V_k + x_*)) \ge c_0 > 0$, while $\limsup_k V_k \subseteq \bigcap_k H_k \subseteq A$, yielding $\mu(A + x_*) \ge c_0 > 0$ and hence $\mu \notin T(A)$.
+
+Section~\ref{sec:prelim} establishes the preliminary weak-topology, Baire-space, and density results on $\Prob$, proving sufficiency and the non-null case. Section~\ref{sec:pruning} develops the Suslin-tree $\cE$-pruning, Lebesgue-density child selection, and K\"onig slice convergence. Section~\ref{sec:category} carries out the multiscale category refinement and proves Theorem~\ref{thm:meagre}. Section~\ref{sec:main} constructs the fat-Cantor $G_\delta$ witness and deduces Theorem~\ref{thm:analytic} and Corollaries~\ref{cor:borel-hull}--\ref{cor:trichotomy}. Section~\ref{sec:lean} documents the Lean~4 formalization.
+
+\section{Weak Topology, Baireness, and Sufficiency}\label{sec:prelim}
+
+In the formalization, $T(A)$, generic Haar-nullness, and membership in $\cE$ correspond to \leandecl{testMeasures}{47}, \leandecl{GenHaarNull}{52}, and \leandecl{CoveredByCompactNull}{57}. Observe first that $(A + x) = \{y \in \R : y - x \in A\}$ and that Lebesgue outer measure satisfies $\lambda(A + x) = \lambda(A)$ and $\lambda(\{x \in \R : y - x \in A\}) = \lambda(A)$ for all $x, y \in \R$; see \leandecl{volume\_translate}{69} and \leandecl{volume\_sub\_left\_preimage}{74}. Moreover, both $\cE$ and generic Haar-nullness are $\sigma$-ideals on $\R$: they contain $\emptyset$, are downward closed under inclusion, and are closed under countable unions, because $T(\bigcup_n A_n) \supseteq \bigcap_n T(A_n)$ and the residual filter is closed under countable intersections (\leandecl{coveredByCompactNull\_biUnion\_countable}{106}, \leandecl{genHaarNull\_iUnion}{146}). In particular, if $A \notin \cE$, then since $\R = \bigcup_{R=1}^\infty (-R, R)$ there exists an integer $R \ge 1$ such that $A \cap (-R, R) \notin \cE$ (\leandecl{exists\_nat\_not\_covered\_inter\_Ioo}{120}).
+
+\subsection{Portmanteau openness and Baire property of \texorpdfstring{$\Prob$}{P(R)}}
+Since $\R$ is a separable metrizable (indeed Polish) space, the weak topology on $\Prob$ is completely metrizable, for instance via the L\'evy--Prokhorov metric (\leandecl{baireSpace\_probabilityMeasure\_real}{272}). To keep all arguments completely self-contained, we record the two Portmanteau openness facts and the direct Prokhorov proof of Baireness used below.
+
+\begin{lemma}[Portmanteau openness; \leandecl{isOpen\_measure\_open\_gt}{152}]\label{lem:portmanteau}
+\leavevmode
+\begin{enumerate}
+  \item[\textup{(1)}] For every open set $G \subseteq \R$ and every $c \in [0, \infty]$, the set $\{\mu \in \Prob : \mu(G) > c\}$ is open in $\Prob$.
+  \item[\textup{(2)}] For every compact set $K \subseteq \R$, every $R \in \R$, and every $c \in [0, \infty]$, the set
+  \[
+    \Omega(K, R, c) \coloneqq \bigl\{\mu \in \Prob : \forall x \in [-R, R],\ \mu(K + x) < c\bigr\}
+  \]
+  is open in $\Prob$ \textup{(}\leandecl{isOpen\_forall\_translate\_lt}{177}\textup{)}.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part~(1) is immediate from the Portmanteau lower semicontinuity of $\mu \mapsto \mu(G)$ for open $G$ (and the metrizability of $\Prob$ via the L\'evy--Prokhorov metric). For part~(2), if $R < -R$ the set is all of $\Prob$; otherwise $[-R, R]$ is compact. Suppose $\mu_0 \in \Omega(K, R, c)$. For each $x \in [-R, R]$, the translate $K + x$ is compact and hence equals the decreasing intersection of the open sets $W_j(x) = \{y \in \R : \mathrm{dist}(y, K + x) < 2^{-j}\}$ ($j \in \N$). By outer regularity from above for finite measures, $\lim_{j \to \infty} \mu_0(W_j(x)) = \mu_0(K + x) < c$, so we may select $j_x \in \N$ and $c_x < c$ with $\mu_0(W_{j_x}(x)) < c_x$. Set $\delta_x = \frac{1}{2} 2^{-j_x}$ and write $F_x = \{y \in \R : \mathrm{dist}(y, K + x) \le \delta_x\}$, which is closed and satisfies $F_x \subseteq W_{j_x}(x)$, so $\mu_0(F_x) < c_x$. For every $x'$ with $|x' - x| < \delta_x$ and every $y \in K$, $(y + x') \in F_x$ since $|(y + x') - (y + x)| = |x' - x| < \delta_x$; hence $K + x' \subseteq F_x$. By Portmanteau upper semicontinuity on the closed set $F_x$ (equivalently, part~(1) applied to $\R \setminus F_x$), the set $U_x = \{\mu \in \Prob : \mu(F_x) < c_x\}$ is an open neighborhood of $\mu_0$. Covering compact $[-R, R]$ by finitely many intervals $(x_i - \delta_{x_i}, x_i + \delta_{x_i})$ ($1 \le i \le m$), the finite intersection $\bigcap_{i=1}^m U_{x_i}$ is an open neighborhood of $\mu_0$ contained in $\Omega(K, R, c)$.
+\end{proof}
+
+\begin{proposition}[Baireness; \leandecl{baireSpace\_probabilityMeasure\_real}{272}]\label{prop:baire}
+The space $\Prob$ is a Baire space.
+\end{proposition}
+
+\begin{proof}
+Let $(G_n)_{n \in \N}$ be a sequence of dense open subsets of $\Prob$, and let $U_0 \subseteq \Prob$ be a nonempty open set. Endow $\Prob$ with the L\'evy--Prokhorov metric $d_{\mathrm{LP}}$, which induces the weak topology, and recall that for any $\mu \in \Prob$ and $c < 1$ there exists a positive integer $M$ with $\mu((-M, M)) > c$ (\leandecl{exists\_nat\_measure\_Ioo\_gt}{251}). By recursion on $n$, we construct open balls $B_n = B_{d_{\mathrm{LP}}}(\mu_n, r_n)$ with $0 < r_n \le 2^{-n}$ and positive integers $M_n$ such that: (i)~$\overline{B_0} \subseteq U_0 \cap G_0$ and $\overline{B_{n+1}} \subseteq B_n \cap G_{n+1} \cap \{\mu : \mu((-M_n, M_n)) > 1 - 2^{-(n+1)}\}$, using density of $G_{n+1}$ and Lemma~\ref{lem:portmanteau}(1); and (ii)~$\mu_n((-M_n, M_n)) > 1 - 2^{-(n+1)}$. Then for every $k \in \N$, every measure in the sequence $(\mu_n)_{n \in \N}$ assigns mass at least $1 - 2^{-(k+1)}$ to the compact interval $[-M_k, M_k]$ for all $n > k$, and inflating $M_k$ to also capture the finitely many initial measures $\mu_0, \dots, \mu_k$ shows that $\{\mu_n : n \in \N\}$ is uniformly tight. By Prokhorov's theorem, $\overline{\{\mu_n : n \in \N\}}$ is compact, so $(\mu_n)$ admits a cluster point $\mu_* \in \Prob$. Since $\mu_m \in \overline{B_n}$ for all $m \ge n$ and $\overline{B_n}$ is closed, $\mu_* \in \bigcap_{n=0}^\infty \overline{B_n} \subseteq U_0 \cap \bigcap_{n=0}^\infty G_n$.
+\end{proof}
+
+\subsection{Dense atomic and smooth-density families}
+For $r \in \N$, nonnegative weights $w_1, \dots, w_r \ge 0$ with $\sum_{i=1}^r w_i = 1$, and points $y_1, \dots, y_r \in \R$, define the atomic probability measure
+\[
+  \nu_{w, y} \coloneqq \sum_{i=1}^r w_i \delta_{y_i} \in \Prob
+\]
+and, for each $\delta > 0$, the uniformly mollified probability measure
+\[
+  \nu_{w, y, \delta} \coloneqq \sum_{i=1}^r \frac{w_i}{2\delta}\, \lambda\big|_{(y_i - \delta, y_i + \delta)} \in \Prob,
+\]
+formalized as \leandecl{atomicProb}{402} and \leandecl{mollifiedProb}{725}. Note that for fixed $w$, the map $y \mapsto \nu_{w, y}$ from $\R^r$ to $\Prob$ is continuous (\leandecl{continuous\_atomicProb}{430}), since $y \mapsto \sum_{i=1}^r w_i f(y_i)$ is continuous for every bounded continuous $f : \R \to \R$.
+
+\begin{lemma}[Dense subfamilies; \leandecl{exists\_atomicProb\_mem\_of\_isOpen}{443}]\label{lem:atomic-dense}
+Let $V \subseteq \Prob$ be a nonempty open set.
+\begin{enumerate}
+  \item[\textup{(1)}] There exist $r \ge 1$, nonnegative weights $w_1, \dots, w_r$ with $\sum_{i=1}^r w_i = 1$, and points $y_1, \dots, y_r \in \R$ such that $\nu_{w, y} \in V$.
+  \item[\textup{(2)}] With $r, w, y$ as in~\textup{(1)}, $\nu_{w, y, 2^{-n}} \to \nu_{w, y}$ weakly as $n \to \infty$, so $\nu_{w, y, \delta} \in V$ for some $\delta > 0$ \textup{(}\leandecl{exists\_mollifiedProb\_mem\_of\_isOpen}{754}\textup{)}.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Pick $\mu \in V$. By definition of the weak topology, there exist bounded continuous functions $f_1, \dots, f_m : \R \to \R$ and $\varepsilon > 0$ such that every $\nu \in \Prob$ satisfying $\bigl|\int_{\R} f_j\,d\nu - \int_{\R} f_j\,d\mu\bigr| < \varepsilon$ for all $1 \le j \le m$ lies in $V$. Choose $B \ge 1$ with $|f_j(x)| \le B$ for all $j$ and $x$, and set $\eta = \varepsilon/(4B) \in (0, 1)$. Select $M \in \N_{\ge 1}$ with $\mu([-M, M]) \ge \mu((-M, M)) > 1 - \eta$, so $\mu(\R \setminus [-M, M]) \le \eta$. By uniform continuity of $f_1, \dots, f_m$ on $[-M, M]$, pick $\delta > 0$ such that $|f_j(x) - f_j(x')| < \varepsilon/2$ whenever $x, x' \in [-M, M]$ and $|x - x'| \le \delta$. Partition $[-M, M]$ into finitely many pairwise disjoint Borel subintervals $E_1, \dots, E_N$ of length at most $\delta$ (taking the last subinterval closed and the preceding ones half-open on the right), with sample points $z_i \in E_i$, and adjoin $E_0 = \R \setminus [-M, M]$ with sample point $z_0 = 0$. Setting $w_i = \mu(E_i)$, we have $\sum_{i=0}^N w_i = \mu(\R) = 1$, and for each $1 \le j \le m$,
+\begin{align*}
+  \biggl|\int_{\R} f_j\,d\nu_{w, z} - \int_{\R} f_j\,d\mu\biggr|
+  &\le \int_{E_0} |f_j(z_0) - f_j(x)|\,d\mu(x) + \sum_{i=1}^N \int_{E_i} |f_j(z_i) - f_j(x)|\,d\mu(x)\\
+  &\le 2B\,\mu(E_0) + \frac{\varepsilon}{4} \sum_{i=1}^N \mu(E_i) \le 2B\eta + \frac{\varepsilon}{4} = \frac{3}{4}\varepsilon < \varepsilon,
+\end{align*}
+upon choosing $\delta > 0$ so that $|f_j(x) - f_j(x')| < \varepsilon/4$ for $|x - x'| \le \delta$ on $[-M, M]$. Thus $\nu_{w, z} \in V$.
+
+(2) Let $f : \R \to \R$ be bounded and continuous. For each $1 \le i \le r$ and $\varepsilon > 0$, continuity of $f$ at $y_i$ gives $\delta_0 > 0$ such that $|f(u) - f(y_i)| < \varepsilon$ whenever $|u - y_i| < \delta_0$. Hence for all $n$ with $2^{-n} \le \delta_0$, $\bigl|\frac{1}{2 \cdot 2^{-n}} \int_{y_i - 2^{-n}}^{y_i + 2^{-n}} f(u)\,du - f(y_i)\bigr| \le \varepsilon$. Summing with weights $w_i$ shows $\int_{\R} f\,d\nu_{w, y, 2^{-n}} \to \sum_{i=1}^r w_i f(y_i) = \int_{\R} f\,d\nu_{w, y}$. Since $V$ is open and contains $\nu_{w, y}$, $\nu_{w, y, 2^{-n}} \in V$ for all sufficiently large $n$.
+\end{proof}
+
+\begin{proposition}[Sufficiency and density]\label{prop:suff}
+\leavevmode
+\begin{enumerate}
+  \item[\textup{(1)}] If $A \subseteq \R$ satisfies $\lambda(A) = 0$, then $T(A)$ is dense in $\Prob$.
+  \item[\textup{(2)}] If $A \in \cE$, then $A$ is generically Haar-null \textup{(}cf.\ Dodos~\cite{Dodos2004a,Dodos2004b}\textup{)}.
+  \item[\textup{(3)}] If $A \subseteq \R$ is Borel and $T(A) \ne \emptyset$, then $\lambda(A) = 0$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) For every $\nu_{w, y, \delta}$ with $\delta > 0$, $\nu_{w, y, \delta}$ is absolutely continuous with respect to $\lambda$: if $\lambda(A) = 0$, then $\lambda(A + x) = 0$ and hence $\nu_{w, y, \delta}(A + x) = 0$ for every $x \in \R$, so $\nu_{w, y, \delta} \in T(A)$ (\leandecl{mollifiedProb\_mem\_testMeasures}{741}). Density of $T(A)$ follows from Lemma~\ref{lem:atomic-dense}(2), yielding \leandecl{dense\_testMeasures\_of\_volume\_zero}{852}.
+
+(2) Using $\sigma$-ideal closure of generic Haar-nullness, the proof of the sufficiency theorem \leandecl{genHaarNull\_of\_coveredByCompactNull}{889} reduces to checking that every compact set $K \subseteq \R$ with $\lambda(K) = 0$ is generically Haar-null, see \leandecl{genHaarNull\_of\_isCompact\_null}{860}. Clearly
+\[
+  T(K) = \bigcap_{m, n \in \N} \Omega\bigl(K, m, (n + 1)^{-1}\bigr).
+\]
+Each $\Omega(K, m, (n + 1)^{-1})$ is open in $\Prob$ by Lemma~\ref{lem:portmanteau}(2) and contains $T(K)$, which is dense in $\Prob$ by~(1). Hence $T(K)$ is a dense $G_\delta$, and in particular comeager, subset of $\Prob$.
+
+(3) For \leandecl{volume\_eq\_zero\_of\_testMeasures\_nonempty}{896}, fix $\mu \in T(A)$. Since $(y, x) \mapsto y - x$ is continuous and $A$ is Borel, $E = \{(y, x) \in \R^2 : y - x \in A\}$ is Borel in $\R^2$. Both $\mu$ and $\lambda$ are $\sigma$-finite, so Tonelli's theorem gives
+\begin{align*}
+  \lambda(A) &= \mu(\R)\,\lambda(A) = \int_{\R} \lambda\bigl(\{x \in \R : y - x \in A\}\bigr)\,d\mu(y)\\
+  &= (\mu \otimes \lambda)(E) = \int_{\R} \mu(A + x)\,d\lambda(x) = 0. \qedhere
+\end{align*}
+\end{proof}
+
+\section{Suslin-Tree Pruning, Density, and K\"onig Extraction}\label{sec:pruning}
+
+Equip the Baire space $\N^\N$ with the product of discrete topologies. For each finite word $s = (s_0, \dots, s_{\ell - 1}) \in \N^{<\omega}$ of length $|s| = \ell$, define the basic clopen cylinder
+\[
+  N_s \coloneqq \bigl\{\alpha \in \N^\N : \forall i < |s|,\ \alpha(i) = s_i\bigr\},
+\]
+formalized as \leandecl{cyl}{936}. Write $s \preceq t$ if $s$ is a prefix of $t$ (so $N_t \subseteq N_s$), $s \prec t$ if $s \preceq t$ and $|s| < |t|$, and $s \frown m$ for $s$ concatenated with a single digit $m \in \N$, so $N_s = \bigsqcup_{m \in \N} N_{s \frown m}$. Every neighborhood $U$ of a point $\alpha \in N_s$ contains $N_t$ for some extension $t \succeq s$ with $\alpha \in N_t$ (\leandecl{exists\_cyl\_ext\_subset\_of\_mem\_nhds}{946}).
+
+\subsection{Hereditary \texorpdfstring{$\cE$}{E}-pruning}
+Fix a continuous map $\varphi : \N^\N \to \R$ and a natural number $R$. Define (\leandecl{baseOpen}{977}--\leandecl{sliceCompact}{994}):
+\begin{align*}
+  W &\coloneqq \varphi^{-1}\bigl((-R, R)\bigr),\\
+  P &\coloneqq \bigl\{\alpha \in W : \forall U \text{ neighborhood of } \alpha,\ \varphi(W \cap U) \notin \cE\bigr\},\\
+  P_s &\coloneqq P \cap N_s, \qquad K_s \coloneqq \overline{\varphi(P_s)} \quad (s \in \N^{<\omega}),\\
+  H(T) &\coloneqq \bigcup_{s \in T} K_s \quad (T \subseteq \N^{<\omega} \text{ finite}).
+\end{align*}
+Because $\varphi(P_s) \subseteq \varphi(W) \subseteq (-R, R)$, every $K_s$ is a compact subset of $[-R, R]$, every finite slice $H(T)$ is compact, and $s \preceq t$ implies $K_t \subseteq K_s$ (\leandecl{nodeCompact\_subset\_Icc}{997}--\leandecl{nodeCompact\_anti}{1011}).
+
+\begin{lemma}[Properties of the pruned tree; \leandecl{not\_covered\_nodeSet}{1029}]\label{lem:pruned}
+\leavevmode
+\begin{enumerate}
+  \item[\textup{(1)}] $\varphi(W \setminus P) \in \cE$, formalized in \leandecl{covered\_image\_baseOpen\_diff\_pruned}{1015}.
+  \item[\textup{(2)}] For every $s \in \N^{<\omega}$ with $P_s \ne \emptyset$, one has $\varphi(P_s) \notin \cE$ and $\lambda(K_s) > 0$, formalized in \leandecl{volume\_nodeCompact\_pos}{1056}.
+  \item[\textup{(3)}] If $\varphi(\N^\N) \cap (-R, R) \notin \cE$, then there exists $s_0 \in \N^{<\omega}$ with $P_{s_0} \ne \emptyset$ and $N_{s_0} \subseteq W$, formalized in \leandecl{exists\_root\_node}{1064}.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Let $\mathcal{B}$ be a countable open basis of $\N^\N$, and set $\mathcal{B}_0 = \{B \in \mathcal{B} : \varphi(W \cap B) \in \cE\}$. By definition of $P$, every $\alpha \in W \setminus P$ belongs to some $B \in \mathcal{B}_0$, so $W \setminus P \subseteq \bigcup_{B \in \mathcal{B}_0} (W \cap B)$ and hence $\varphi(W \setminus P) \subseteq \bigcup_{B \in \mathcal{B}_0} \varphi(W \cap B) \in \cE$ by countable union closure of $\cE$.
+
+(2) Pick $\alpha \in P_s$. Since $N_s$ is an open neighborhood of $\alpha$, $\alpha \in P$ ensures $\varphi(W \cap N_s) \notin \cE$. Writing $W \cap N_s \subseteq P_s \cup (W \setminus P)$ gives $\varphi(W \cap N_s) \subseteq \varphi(P_s) \cup \varphi(W \setminus P)$, so $\varphi(P_s) \notin \cE$ by~(1). Because $K_s$ is compact and contains $\varphi(P_s)$, we cannot have $\lambda(K_s) = 0$; hence $\lambda(K_s) > 0$.
+
+(3) Since $\varphi(W) = \varphi(\N^\N) \cap (-R, R) \notin \cE$, part~(1) implies $P \ne \emptyset$. Pick $\alpha \in P \subseteq W$. As $W$ is open, there exists $s_0 \in \N^{<\omega}$ with $\alpha \in N_{s_0} \subseteq W$, and then $\alpha \in P_{s_0}$.
+\end{proof}
+
+\subsection{Lebesgue-density descendant selection}
+The next lemma turns hereditary positive measure of the pruned closures into a strictly deeper descendant of arbitrarily small diameter carrying a nearby point of unit Lebesgue density.
+
+\begin{lemma}[Descendant density point; \leandecl{exists\_child\_density\_point}{1084}]\label{lem:density}
+Assume $\varphi : \N^\N \to \R$ is continuous. For every $s \in \N^{<\omega}$, every point $z \in K_s$, and all $\varepsilon > 0$ and $\delta > 0$, there exist a strict extension $t \succ s$ and a point $z' \in K_t$ such that $P_t \ne \emptyset$, $\mathrm{diam}(K_t) \le \delta$, $|z' - z| < \varepsilon$, and
+\begin{equation}\label{eq:density}
+  \lim_{r \to 0^+} \frac{\lambda\bigl(K_t \cap [z' - r, z' + r]\bigr)}{2r} = 1.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Since $z \in K_s = \overline{\varphi(P_s)}$, there exists $\alpha \in P_s$ with $|\varphi(\alpha) - z| < \varepsilon$. Set
+\[
+  \eta \coloneqq \min\Bigl\{\frac{\delta}{2},\, \frac{\varepsilon - |\varphi(\alpha) - z|}{2}\Bigr\} > 0.
+\]
+By continuity of $\varphi$ at $\alpha$, the preimage $\varphi^{-1}((\varphi(\alpha) - \eta, \varphi(\alpha) + \eta))$ is a neighborhood of $\alpha$, so since $\alpha \in N_s$ there exists a strict extension $t \succ s$ with $\alpha \in N_t$ and $\varphi(N_t) \subseteq (\varphi(\alpha) - \eta, \varphi(\alpha) + \eta)$. Then $\alpha \in P \cap N_t = P_t$, so $P_t \ne \emptyset$, and taking closures gives $K_t = \overline{\varphi(P_t)} \subseteq [\varphi(\alpha) - \eta, \varphi(\alpha) + \eta]$. Consequently, $\mathrm{diam}(K_t) \le 2\eta \le \delta$, and for every $w \in K_t$,
+\[
+  |w - z| \le |w - \varphi(\alpha)| + |\varphi(\alpha) - z| \le \eta + |\varphi(\alpha) - z| < \varepsilon.
+\]
+By Lemma~\ref{lem:pruned}(2), $\lambda(K_t) > 0$. By Besicovitch's Lebesgue density theorem on $\R$ applied to the closed (hence Borel) set $K_t$, equation~\eqref{eq:density} holds for $\lambda$-almost every $z' \in K_t$. Since $\lambda(K_t) > 0$, such a point $z' \in K_t$ exists, and it automatically satisfies $|z' - z| < \varepsilon$.
+\end{proof}
+
+\subsection{K\"onig convergence of strictly extending slices}
+For finite sets $T, T' \subseteq \N^{<\omega}$, we say that $T'$ \emph{strictly extends} $T$ (\leandecl{StrictExtSlice}{1143}) if for every $t \in T'$ there exists $s \in T$ with $s \prec t$. For $r > 0$ and $E \subseteq \R$, write $\mathrm{Th}_r(E) \coloneqq \bigcup_{w \in E} (w - r, w + r)$ for the open $r$-thickening of $E$.
+
+\begin{lemma}[K\"onig slice convergence; \leandecl{iInter\_sliceCompact\_subset\_range}{1239}]\label{lem:konig}
+\leavevmode
+\begin{enumerate}
+  \item[\textup{(1)}] Let $(T_k)_{k \in \N}$ be a sequence of finite sets in $\N^{<\omega}$ such that for every $k \in \N$, $T_{k+1}$ strictly extends $T_k$, every $t \in T_k$ satisfies $P_t \ne \emptyset$, and $\mathrm{diam}(K_t) \le 2^{-k}$ for all $t \in T_k$ \textup{(}$k \ge 1$\textup{)}. If $\varphi : \N^\N \to \R$ is continuous, then
+  \[
+    \bigcap_{k=0}^\infty H(T_k) \subseteq \varphi(\N^\N).
+  \]
+  \item[\textup{(2)}] Let $(H_k)_{k \in \N}$ be closed subsets of $\R$ with $H_{k+1} \subseteq H_k$ for all $k$, and let $(\varepsilon_k)_{k \in \N}$ be positive reals with $\lim_{k \to \infty} \varepsilon_k = 0$. Then
+  \[
+    \limsup_{k \to \infty} \mathrm{Th}_{\varepsilon_k}(H_k) \subseteq \bigcap_{k=0}^\infty H_k
+  \]
+  \textup{(}\leandecl{limsup\_thickening\_subset\_iInter}{1311}\textup{)}.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Let $y \in \bigcap_{k=0}^\infty H(T_k)$. For each $k \in \N$, the finite set $F_k = \{t \in T_k : y \in K_t\}$ is nonempty, and whenever $t \in F_{k+1}$ there exists $s \in T_k$ with $s \prec t$, whence $y \in K_t \subseteq K_s$ and $s \in F_k$. Call an element $t \in F_k$ \emph{extendable} if for infinitely many $m \ge k$ there exists $u \in F_m$ with $t \preceq u$ (equivalently, since every $u \in F_m$ has an ancestor in every earlier level, for \emph{all} $m \ge k$). Because each $F_k$ is finite, the pigeonhole principle ensures that $F_0$ contains an extendable word $t_0$ and that every extendable $t_k \in F_k$ admits an extendable $t_{k+1} \in F_{k+1}$ with $t_k \prec t_{k+1}$ (\leandecl{konig\_prefix\_chain}{1148}). Since $|t_k|$ grows strictly with $k$, there is a unique branch $\alpha \in \N^\N$ such that $\alpha \in N_{t_k}$ for all $k$ (whose $n$-th coordinate is the $n$-th entry of $t_{n+1}$).
+
+We verify that $\varphi(\alpha) = y$. Fix any $\delta > 0$. By continuity of $\varphi$ at $\alpha$, there exists a neighborhood $U$ of $\alpha$ with $|\varphi(\beta) - \varphi(\alpha)| < \delta/2$ for all $\beta \in U$, and by definition of the product topology $N_{t_k} \subseteq U$ for all sufficiently large $k$. Picking such a $k$ and using $y \in K_{t_k} = \overline{\varphi(P_{t_k})}$, there exists $\beta \in P_{t_k} \subseteq N_{t_k} \subseteq U$ with $|y - \varphi(\beta)| < \delta/2$ (also bounded by $\mathrm{diam}(K_{t_k}) \le 2^{-k}$), so $|y - \varphi(\alpha)| < \delta$. As $\delta > 0$ was arbitrary, $y = \varphi(\alpha) \in \varphi(\N^\N)$.
+
+(2) Let $z \in \limsup_{k \to \infty} \mathrm{Th}_{\varepsilon_k}(H_k)$, fix $k_0 \in \N$, and let $\delta > 0$. Since $\varepsilon_k \to 0$ and $z \in \mathrm{Th}_{\varepsilon_k}(H_k)$ for infinitely many $k$, there exist $k \ge k_0$ and $w \in H_k$ with $\varepsilon_k < \delta$ and $|z - w| < \varepsilon_k < \delta$. Because $H_k \subseteq H_{k_0}$, $w \in H_{k_0}$, showing that every $\delta$-ball around $z$ meets the closed set $H_{k_0}$. Hence $z \in H_{k_0}$.
+\end{proof}
+
+\section{Multiscale Category Refinement and Meagerness}\label{sec:category}
+
+For a Borel set $H \subseteq \R$, reals $a < b$ and $c \in \R$, and $\mu \in \Prob$, let $\mathrm{AvgGt}(H, a, b, c; \mu)$ (\leandecl{AvgGt}{1334}) denote the strict inequality
+\begin{equation}\label{eq:avg-gt}
+  \int_a^b \mu(H + x)\,dx > c\,(b - a),
+\end{equation}
+and record the Tonelli identity (\leandecl{lintegral\_translate\_Ioo}{1338})
+\begin{equation}\label{eq:tonelli-avg}
+  \int_a^b \mu(H + x)\,dx = \int_{\R} \lambda\bigl(H \cap (y - b, y - a)\bigr)\,d\mu(y).
+\end{equation}
+Indeed, applying Tonelli's theorem on $\R \times (a, b)$ to the Borel indicator $\mathbf{1}_{\{(y, x) : y - x \in H\}}$ equates $\int_a^b \mu(H + x)\,dx$ to $\int_{\R} \lambda(\{x \in (a, b) : y - x \in H\})\,d\mu(y)$, and the reflection $x \mapsto y - x$ preserves $\lambda$ and maps $\{x \in (a, b) : y - x \in H\}$ onto $H \cap (y - b, y - a)$.
+
+Fix a continuous map $\varphi : \N^\N \to \R$ and $R \in \N$. Define the slack sequence
+\[
+  \gamma_k \coloneqq 1 + 2^{-k} \qquad (k \in \N),
+\]
+so that $\gamma_0 = 2$, $\gamma_k > 1$ for all $k$, and $\gamma_{k+1} < \gamma_k$.
+
+\begin{lemma}[Initial cell; \leandecl{exists\_init\_cell}{1377}]\label{lem:init-cell}
+Let $s_0 \in \N^{<\omega}$ satisfy $P_{s_0} \ne \emptyset$, and let $O \subseteq \Prob$ be a nonempty open set. There exist a nonempty open set $U \subseteq O$, reals $a < b$, and $c_0 > 0$ such that $\mathrm{AvgGt}(H(\{s_0\}), a, b, c_0 \gamma_0; \mu)$ holds for every $\mu \in U$.
+\end{lemma}
+
+\begin{proof}
+Pick $\mu_0 \in O$, choose an integer $M \ge 1$ with $\mu_0((-M, M)) > \frac{1}{2}$, and put $U = O \cap \{\mu \in \Prob : \mu((-M, M)) > \frac{1}{2}\}$, which is open by Lemma~\ref{lem:portmanteau}(1) and contains $\mu_0$. Set $L = M + R + 1 > 0$, $a = -L$, and $b = L$, and write $H_0 = H(\{s_0\}) = K_{s_0} \subseteq [-R, R]$. By Lemma~\ref{lem:pruned}(2), $v \coloneqq \lambda(H_0) \in (0, 2R]$ is strictly positive. For every $y \in (-M, M)$ and $z \in H_0 \subseteq [-R, R]$, we have $y - b = y - M - R - 1 < -R \le z \le R < y + M + R + 1 = y - a$, so $H_0 \subseteq (y - b, y - a)$ and $\lambda(H_0 \cap (y - b, y - a)) = v$. Setting $c_0 = v / (4(b - a)) > 0$, so $c_0 \gamma_0 (b - a) = 2 c_0 (b - a) = v/2$, equation~\eqref{eq:tonelli-avg} yields for every $\mu \in U$:
+\[
+  \int_a^b \mu(H_0 + x)\,dx \ge v \cdot \mu\bigl((-M, M)\bigr) > \frac{v}{2} = c_0 \gamma_0 (b - a). \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[Inductive cell refinement; \leandecl{exists\_next\_cell}{1440}]\label{lem:next-cell}
+Assume $\varphi : \N^\N \to \R$ is continuous. Let $k \in \N$, $c_0 > 0$, $a < b$, a finite set $T \subseteq \N^{<\omega}$ with $P_s \ne \emptyset$ for all $s \in T$, and a nonempty open set $V \subseteq \Prob$ satisfy $\mathrm{AvgGt}(H(T), a, b, c_0 \gamma_k; \mu)$ for all $\mu \in V$. Then there exist a nonempty open set $U' \subseteq V$, reals $a' < b'$ with $[a', b'] \subseteq [a, b]$, and a finite set $T' \subseteq \N^{<\omega}$ strictly extending $T$ such that:
+\begin{enumerate}
+  \item[\textup{(1)}] $P_t \ne \emptyset$ and $\mathrm{diam}(K_t) \le 2^{-(k+1)}$ for all $t \in T'$;
+  \item[\textup{(2)}] for all $\mu \in U'$ and all $x \in [a', b']$, $\mu\bigl(\mathrm{Th}_{2^{-(k+1)}}(H(T')) + x\bigr) \ge c_0$;
+  \item[\textup{(3)}] $\mathrm{AvgGt}(H(T'), a', b', c_0 \gamma_{k+1}; \mu)$ holds for all $\mu \in U'$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Put $c_k = c_0 \gamma_k$ and $c_{k+1} = c_0 \gamma_{k+1}$, so $0 < c_0 < c_{k+1} < c_k$, and define
+\[
+  \theta \coloneqq \sqrt{\frac{c_{k+1}}{c_k}} \in (0, 1),
+\]
+so that $\theta^2 c_k = c_{k+1}$ and $c_0 < c_{k+1} < \theta c_k < c_k$. By Lemma~\ref{lem:atomic-dense}(1), pick an atomic probability measure $\nu = \nu_{w, y} = \sum_{i=1}^r w_i \delta_{y_i} \in V$. By continuity of $z \mapsto \nu_{w, z}$ at $y$ and openness of $V$, fix $\varepsilon > 0$ such that $\max_{1 \le i \le r} |z_i - y_i| < \varepsilon$ implies $\nu_{w, z} \in V$.
+
+Since $\int_a^b \nu(H(T) + x)\,dx > c_k (b - a)$, there exists $x_1 \in (a, b)$ with $\nu(H(T) + x_1) > c_k$. Let $S = \{i \in \{1, \dots, r\} : y_i \in H(T) + x_1\}$, so $\sum_{i \in S} w_i = \nu(H(T) + x_1) > c_k$. For each $i \in S$, we have $y_i - x_1 \in H(T) = \bigcup_{s \in T} K_s$, so we may pick $s_i \in T$ with $y_i - x_1 \in K_{s_i}$ and apply Lemma~\ref{lem:density} (with radii $\varepsilon$ and $\delta = 2^{-(k+1)}$) to obtain a strict extension $t_i \succ s_i$ and a point $z_i' \in K_{t_i}$ such that $P_{t_i} \ne \emptyset$, $\mathrm{diam}(K_{t_i}) \le 2^{-(k+1)}$, $|z_i' - (y_i - x_1)| < \varepsilon$, and $\lambda(K_{t_i} \cap [z_i' - \rho, z_i' + \rho])/(2\rho) \to 1$ as $\rho \to 0^+$.
+
+Set $T' = \{t_i : i \in S\}$ and $H' = H(T')$; then $T'$ strictly extends $T$ and satisfies~(1). Define $y' \in \R^r$ by $y_i' = z_i' + x_1$ for $i \in S$ and $y_i' = y_i$ for $i \notin S$. For $i \in S$, $|y_i' - y_i| = |z_i' - (y_i - x_1)| < \varepsilon$, so $\nu' \coloneqq \nu_{w, y'} \in V$. Put $\tau = 1 - \frac{4}{5}(1 - \theta) \in (0, 1)$. For each $i \in S$, unit density of $K_{t_i}$ at $z_i'$ gives $\gamma_i > 0$ such that for all $\rho \in (0, \gamma_i)$, $\lambda(K_{t_i} \cap [z_i' - \rho, z_i' + \rho]) \ge \tau \cdot 2\rho$. Setting $\eta_i = \frac{2}{5}\gamma_i > 0$, whenever $0 < \eta \le \eta_i$ the radius $\rho = \frac{5}{4}\eta \in (0, \gamma_i)$ satisfies the algebraic identity $\tau \cdot 2\rho = \theta(2\eta) + \frac{1}{2}\eta$ and $K_{t_i} \subseteq H'$, giving
+\begin{equation}\label{eq:ball-dens}
+  \lambda\bigl(H' \cap [z_i' - \tfrac{5}{4}\eta,\, z_i' + \tfrac{5}{4}\eta]\bigr) \ge \theta(2\eta) + \tfrac{1}{2}\eta.
+\end{equation}
+Choose $\eta > 0$ equal to the minimum of $\min\{\frac{1}{2}(x_1 - a), \frac{1}{2}(b - x_1), 2^{-(k+2)}\}$ and $\{\eta_i : i \in S\}$, and set $a' = x_1 - \eta$ and $b' = x_1 + \eta$. Then $a' < b'$, $[a', b'] \subseteq [a, b]$, $b' - a' = 2\eta$, and $\eta \le 2^{-(k+2)}$. Form the open union
+\[
+  \Omega \coloneqq \bigcup_{i \in S} \bigl(y_i' - \tfrac{\eta}{4},\, y_i' + \tfrac{\eta}{4}\bigr).
+\]
+We verify two pointwise inclusions for every $u \in \Omega$; fix $i \in S$ with $|u - y_i'| < \eta/4$ and recall $y_i' = z_i' + x_1$:
+\begin{itemize}
+  \item For every $x \in [a', b'] = [x_1 - \eta, x_1 + \eta]$, $|(u - x) - z_i'| \le |u - y_i'| + |x_1 - x| < \frac{5}{4}\eta < 2\eta \le 2^{-(k+1)}$ and $z_i' \in K_{t_i} \subseteq H'$, so $u - x \in \mathrm{Th}_{2^{-(k+1)}}(H')$. Hence $\Omega \subseteq \mathrm{Th}_{2^{-(k+1)}}(H') + x$.
+  \item Every $z \in J_u \coloneqq (u - b', u - a')$ satisfies $|z - z_i'| < \eta + \eta/4 = \frac{5}{4}\eta$, so $J_u \subseteq B_i \coloneqq [z_i' - \frac{5}{4}\eta, z_i' + \frac{5}{4}\eta]$ with $\lambda(B_i \setminus J_u) = \frac{5}{2}\eta - 2\eta = \frac{1}{2}\eta$. Since $H' \cap B_i \subseteq (J_u \cap H') \cup (B_i \setminus J_u)$, equation~\eqref{eq:ball-dens} gives $\lambda(J_u \cap H') \ge \lambda(H' \cap B_i) - \frac{1}{2}\eta \ge \theta(2\eta) = \theta(b' - a')$.
+\end{itemize}
+
+Finally, define $U' \coloneqq V \cap \{\mu \in \Prob : \mu(\Omega) > \theta c_k\}$. By Lemma~\ref{lem:portmanteau}(1), $U'$ is open, $U' \subseteq V$, and $\nu' \in U'$ because $y_i' \in \Omega$ for all $i \in S$ yields $\nu'(\Omega) \ge \sum_{i \in S} w_i > c_k > \theta c_k$. For every $\mu \in U'$ and $x \in [a', b']$, we have $\mu(\mathrm{Th}_{2^{-(k+1)}}(H') + x) \ge \mu(\Omega) > \theta c_k > c_0$, proving~(2). Moreover, by~\eqref{eq:tonelli-avg},
+\[
+  \int_{a'}^{b'} \mu(H' + x)\,dx \ge \int_\Omega \lambda(J_u \cap H')\,d\mu(u) \ge \theta(b' - a')\,\mu(\Omega) > \theta^2 c_k (b' - a') = c_{k+1}(b' - a'),
+\]
+which establishes~(3).
+\end{proof}
+
+\subsection{Disjoint cell layers and proof of the meagerness theorem}
+Define a \emph{level-$k$ cell} (\leandecl{Cell}{1735}) to be a tuple $C = (U, a, b, c_0, T)$ consisting of a nonempty open set $U \subseteq \Prob$, reals $a < b$ and $c_0 > 0$, and a finite set $T \subseteq \N^{<\omega}$ such that $P_s \ne \emptyset$ for all $s \in T$ and $\mathrm{AvgGt}(H(T), a, b, c_0 \gamma_k; \mu)$ holds for all $\mu \in U$. A level-$(k + 1)$ cell $C' = (U', a', b', c_0', T')$ is a \emph{child} of $C$ (\leandecl{IsChildCell}{1749}) if $U' \subseteq U$, $c_0' = c_0$, $[a', b'] \subseteq [a, b]$, $T'$ strictly extends $T$, $\mathrm{diam}(K_t) \le 2^{-(k+1)}$ for all $t \in T'$, and $\mu(\mathrm{Th}_{2^{-(k+1)}}(H(T')) + x) \ge c_0$ for all $\mu \in U'$ and $x \in [a', b']$.
+
+\begin{lemma}[Disjoint dense cell packing; \leandecl{exists\_disjoint\_cells}{1761}]\label{lem:zorn}
+Let $\mathcal{P}$ be a set of level-$k$ cells such that every nonempty open set $O \subseteq \Prob$ contains $U_C$ for some $C \in \mathcal{P}$. Then there exists a subset $\mathcal{F} \subseteq \mathcal{P}$ whose open sets $\{U_C : C \in \mathcal{F}\}$ are pairwise disjoint and whose union $\bigcup_{C \in \mathcal{F}} U_C$ is open and dense in $\Prob$.
+\end{lemma}
+
+\begin{proof}
+Order the collection $\mathfrak{D}$ of subsets $\mathcal{F} \subseteq \mathcal{P}$ with pairwise disjoint open sets $\{U_C : C \in \mathcal{F}\}$ by inclusion. Every chain in $\mathfrak{D}$ is bounded above by its union, so by Zorn's lemma $\mathfrak{D}$ has a maximal element $\mathcal{F}$. Clearly $G = \bigcup_{C \in \mathcal{F}} U_C$ is open. Suppose toward a contradiction that $G$ is not dense; then $O = \Prob \setminus \overline{G}$ is nonempty and open. By hypothesis there exists $C_0 \in \mathcal{P}$ with $U_{C_0} \subseteq O$. Then $U_{C_0}$ is disjoint from $G$, hence from every $U_C$ ($C \in \mathcal{F}$), and since $U_{C_0} \ne \emptyset$ we have $C_0 \notin \mathcal{F}$, contradicting maximality of $\mathcal{F}$.
+\end{proof}
+
+\begin{theorem}[Meagerness outside $\cE$]\label{thm:meagre}
+If $A \subseteq \R$ is analytic and $A \notin \cE$, then $T(A)$ is meager in $\Prob$. Consequently, every analytic generically Haar-null set $A \subseteq \R$ belongs to $\cE$.
+\end{theorem}
+
+\begin{proof}
+In the formalization, the meagerness statement and its generic Haar-null consequence are given by \leandecl{isMeagre\_testMeasures\_of\_analyticSet\_not\_covered}{1816} together with \leandecl{coveredByCompactNull\_of\_analyticSet\_genHaarNull}{1963}. Since $A \notin \cE$, $A$ is nonempty, so there exists a continuous map $\varphi : \N^\N \to \R$ with $\varphi(\N^\N) = A$. Choose $R \in \N_{\ge 1}$ with $A \cap (-R, R) \notin \cE$, and by Lemma~\ref{lem:pruned}(3) fix $s_0 \in \N^{<\omega}$ with $P_{s_0} \ne \emptyset$.
+
+By recursion on $k \in \N$, construct families $\mathcal{F}_k$ of level-$k$ cells with pairwise disjoint open sets $\{U_C : C \in \mathcal{F}_k\}$ and dense open union $G_k = \bigcup_{C \in \mathcal{F}_k} U_C$, such that every $C' \in \mathcal{F}_{k+1}$ is a child of some $C \in \mathcal{F}_k$:
+\begin{itemize}
+  \item For $k = 0$, apply Lemma~\ref{lem:zorn} to the set $\mathcal{P}_0$ of all level-$0$ cells with $T = \{s_0\}$; the hypothesis holds by Lemma~\ref{lem:init-cell}.
+  \item Given $\mathcal{F}_k$, let $\mathcal{P}_{k+1}$ be the set of all level-$(k + 1)$ cells that are children of some $C \in \mathcal{F}_k$. For any nonempty open $O \subseteq \Prob$, density of $G_k$ yields $C \in \mathcal{F}_k$ such that $V = O \cap U_C$ is nonempty and open, and applying Lemma~\ref{lem:next-cell} to $V$ (on which the level-$k$ average invariant holds since $V \subseteq U_C$) yields a child $C'$ of $C$ with $U_{C'} \subseteq V \subseteq O$. Applying Lemma~\ref{lem:zorn} to $\mathcal{P}_{k+1}$ yields $\mathcal{F}_{k+1}$.
+\end{itemize}
+
+Each $G_k$ is dense and open in $\Prob$, so $\bigcap_{k=0}^\infty G_k$ is comeager in $\Prob$; to prove that $T(A)$ is meager it suffices to show $T(A) \cap \bigcap_{k=0}^\infty G_k = \emptyset$. Fix $\mu \in \bigcap_{k=0}^\infty G_k$. For each $k$, pairwise disjointness selects a unique cell $C_k = (U_k, a_k, b_k, c_{0, k}, T_k) \in \mathcal{F}_k$ with $\mu \in U_k$. Since $C_{k+1}$ is a child of some $\widetilde{C} \in \mathcal{F}_k$ and $\mu \in U_{k+1} \subseteq U_{\widetilde{C}}$, uniqueness forces $\widetilde{C} = C_k$, so $C_{k+1}$ is a child of $C_k$ for all $k$. Writing $c_0 = c_{0, 0} > 0$ and $H_k = H(T_k)$, we obtain $c_{0, k} = c_0$, nested nonempty compact intervals $[a_{k+1}, b_{k+1}] \subseteq [a_k, b_k]$, nested compact slices $H_{k+1} \subseteq H_k$ from strictly extending $T_{k+1}$ over $T_k$ with $\mathrm{diam}(K_t) \le 2^{-k}$ for all $t \in T_k$ ($k \ge 1$), and
+\[
+  \mu\bigl(\mathrm{Th}_{2^{-(k+1)}}(H_{k+1}) + x\bigr) \ge c_0 \qquad \forall k \in \N,\ \forall x \in [a_{k+1}, b_{k+1}].
+\]
+By Cantor's intersection theorem, choose $x_* \in \bigcap_{k=0}^\infty [a_k, b_k]$, and put $W_k \coloneqq \mathrm{Th}_{2^{-(k+1)}}(H_{k+1}) + x_*$, which is open (hence Borel) and satisfies $\mu(W_k) \ge c_0$ for every $k \in \N$. Since $\mu$ is a finite measure, reverse Fatou yields
+\[
+  \mu\Bigl(\limsup_{k \to \infty} W_k\Bigr) \ge \limsup_{k \to \infty} \mu(W_k) \ge c_0 > 0.
+\]
+Clearly $\limsup_{k \to \infty} W_k = \bigl(\limsup_{k \to \infty} \mathrm{Th}_{2^{-(k+1)}}(H_{k+1})\bigr) + x_*$. By Lemma~\ref{lem:konig}(2) (applied to the closed nested sequence $H_{k+1}$ and $\varepsilon_k = 2^{-(k+1)} \to 0$) and Lemma~\ref{lem:konig}(1),
+\[
+  \limsup_{k \to \infty} \mathrm{Th}_{2^{-(k+1)}}(H_{k+1}) \subseteq \bigcap_{k=1}^\infty H_k = \bigcap_{k=0}^\infty H_k \subseteq \varphi(\N^\N) = A.
+\]
+By monotonicity of $\mu$-outer measure, $\mu(A + x_*) \ge c_0 > 0$, so $\mu \notin T(A)$.
+
+Finally, if $A$ is analytic and generically Haar-null, then $T(A)$ is comeager in the nonempty Baire space $\Prob$ (Proposition~\ref{prop:baire}, with $\delta_0 \in \Prob$), so $T(A)$ cannot be meager; therefore $A \in \cE$.
+\end{proof}
+
+\section{Fat-Cantor Witness and Proofs of Main Results}\label{sec:main}
+
+We next supply the explicit $G_\delta$ witness separating $\cE$ from $\cN \cap \cM$ (cf.\ Oxtoby~\cite{Oxtoby1980}), which proves Banakh's Conjecture~2.
+
+\begin{proposition}[$G_\delta$ witness; \leandecl{exists\_borel\_meagre\_null\_not\_covered}{1985}]\label{prop:witness}
+There exists a Borel \textup{(}indeed $G_\delta$\textup{)} set $A \subseteq [0, 1]$ such that $A$ is meager in $\R$, $\lambda(A) = 0$, and $A \notin \cE$.
+\end{proposition}
+
+\begin{proof}
+Fix a surjection $q : \N \to \Q$ and form the dense open set
+\[
+  O \coloneqq \bigcup_{k=0}^\infty \bigl(q(k) - 2^{-(k+3)},\ q(k) + 2^{-(k+3)}\bigr).
+\]
+By countable subadditivity and geometric summation (see \leandecl{tsum\_geometric\_shift}{1972}), $\lambda(O) \le \sum_{k=0}^\infty 2 \cdot 2^{-(k+3)} = \sum_{k=0}^\infty \frac{1}{4} \cdot 2^{-k} = \frac{1}{2}$. Hence the fat Cantor set $K \coloneqq [0, 1] \setminus O$ is compact, nowhere dense (as $O \supseteq \Q$ is dense and open), and satisfies $\lambda(K) \ge \lambda([0, 1]) - \lambda(O) \ge \frac{1}{2}$.
+
+To make every relatively open subset have positive measure, prune off all null rational slices: put
+\[
+  U_{\mathrm{null}} \coloneqq \bigcup \bigl\{(p_1, p_2) : (p_1, p_2) \in \Q^2,\ \lambda\bigl(K \cap (p_1, p_2)\bigr) = 0\bigr\}, \qquad K_0 \coloneqq K \setminus U_{\mathrm{null}}.
+\]
+Then $U_{\mathrm{null}}$ is open and $\lambda(K \cap U_{\mathrm{null}}) = 0$ (as a countable union of null sets), so $K_0 \subseteq [0, 1]$ is compact, nowhere dense, and satisfies $\lambda(K_0) = \lambda(K) \ge \frac{1}{2} > 0$, in particular $K_0 \ne \emptyset$. Moreover, for every open set $W \subseteq \R$ with $K_0 \cap W \ne \emptyset$, we have $\lambda(K_0 \cap W) > 0$: picking $x \in K_0 \cap W$ and rationals $p_1 < x < p_2$ with $(p_1, p_2) \subseteq W$, if $\lambda(K_0 \cap (p_1, p_2)) = 0$ then $\lambda(K \cap (p_1, p_2)) \le \lambda(K_0 \cap (p_1, p_2)) + \lambda(K \cap U_{\mathrm{null}}) = 0$, placing $x \in (p_1, p_2) \subseteq U_{\mathrm{null}}$ and contradicting $x \in K_0$.
+
+As a nonempty second-countable space, $K_0$ contains a countable dense sequence $(d_k)_{k \in \N}$. For each $m \in \N$, define the open set
+\[
+  G_m \coloneqq \bigcup_{k=0}^\infty \bigl(d_k - 2^{-(m+k+2)},\ d_k + 2^{-(m+k+2)}\bigr),
+\]
+and set $A \coloneqq K_0 \cap \bigcap_{m=0}^\infty G_m \subseteq [0, 1]$. Then $A$ is $G_\delta$ (hence Borel) as the intersection of closed $K_0$ and countably many open sets; $A$ is nowhere dense (hence meager) since $A \subseteq K_0$; and for every $m \in \N$,
+\[
+  \lambda(A) \le \lambda(G_m) \le \sum_{k=0}^\infty 2 \cdot 2^{-(m+k+2)} = 2^{-m},
+\]
+so $\lambda(A) = 0$. Finally, suppose toward a contradiction that $A \subseteq \bigcup_{n=0}^\infty C_n$ with each $C_n \subseteq \R$ compact and $\lambda(C_n) = 0$. Give $K_0$ the subspace topology; being compact Hausdorff, $K_0$ is a Baire space. Each $\widetilde{G}_m = K_0 \cap G_m$ is open and dense in $K_0$ (as it contains $\{d_k : k \in \N\}$). Each $\widetilde{H}_n = K_0 \setminus C_n$ is open and also dense in $K_0$: if $K_0 \cap W \subseteq K_0 \cap C_n$ for an open set $W \subseteq \R$ with $K_0 \cap W \ne \emptyset$, then $0 < \lambda(K_0 \cap W) \le \lambda(C_n) = 0$, a contradiction. By the Baire category theorem in nonempty $K_0$, the intersection $\bigl(\bigcap_{m=0}^\infty \widetilde{G}_m\bigr) \cap \bigl(\bigcap_{n=0}^\infty \widetilde{H}_n\bigr)$ is dense in $K_0$, hence contains a point $x \in K_0$. Then $x \in A \setminus \bigcup_{n=0}^\infty C_n$, contradicting $A \subseteq \bigcup_{n=0}^\infty C_n$. Thus $A \notin \cE$.
+\end{proof}
+
+We can now assemble all main results stated in the introduction.
+
+\begin{proof}[Proof of Theorem~\ref{thm:analytic}]
+For any analytic set $A \subseteq \R$, $(2) \Rightarrow (1)$ is Proposition~\ref{prop:suff}(2) (which requires no definability assumption on $A$), while $(1) \Rightarrow (2)$ is the second assertion of Theorem~\ref{thm:meagre}. Every Borel subset of the Polish space $\R$ is analytic, giving the Borel case (\leandecl{borel\_genHaarNull\_iff}{2178}).
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:borel-hull}]
+If $B \subseteq \R$ is Borel, $A \subseteq B$, and $B$ is generically Haar-null, then by Theorem~\ref{thm:analytic} there exist compact null sets $(K_n)_{n \in \N}$ with $A \subseteq B \subseteq \bigcup_n K_n$, and every compact set in $\R$ is closed. Conversely, if $A \subseteq \bigcup_{n=0}^\infty F_n$ with each $F_n$ closed and $\lambda(F_n) = 0$, then $B = \bigcup_{n=0}^\infty F_n$ is Borel, contains $A$, and equals the countable union of the compact null sets $F_n \cap [-m, m]$ ($n, m \in \N$), so $B \in \cE$ and hence $B$ is generically Haar-null by Proposition~\ref{prop:suff}(2).
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:mo}]
+Part~(1) is immediate from Theorem~\ref{thm:analytic} for Borel sets. For part~(2), let $A \subseteq [0, 1]$ be the Borel, meager, Lebesgue-null set with $A \notin \cE$ given by Proposition~\ref{prop:witness}; by Theorem~\ref{thm:analytic}, $A$ is not generically Haar-null. Part~(3) follows directly from~(1),~(2), and Corollary~\ref{cor:borel-hull}.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:trichotomy}]
+Let $A \subseteq \R$ be Borel. For~(1), if $\lambda(A) = 0$ then $T(A)$ is dense (hence nonempty, as $\delta_0 \in \Prob$) by Proposition~\ref{prop:suff}(1), whereas if $T(A) \ne \emptyset$ then $\lambda(A) = 0$ by Proposition~\ref{prop:suff}(3); taking negations gives $T(A) = \emptyset \iff \lambda(A) \ne 0$. Part~(3) is Theorem~\ref{thm:analytic}. For~(2), if $\lambda(A) = 0$ and $A \notin \cE$, then $T(A)$ is dense by Proposition~\ref{prop:suff}(1) and meager by Theorem~\ref{thm:meagre}. Conversely, suppose $T(A)$ is dense and meager. Density implies $T(A) \ne \emptyset$, hence $\lambda(A) = 0$ by Proposition~\ref{prop:suff}(3); and if $A \in \cE$, then $T(A)$ would be comeager by Proposition~\ref{prop:suff}(2), contradicting meagerness in the nonempty Baire space $\Prob$ (Proposition~\ref{prop:baire}).
+\end{proof}
+
+\begin{remark}
+Note that while all analytic generically Haar-null subsets of $\R$ lie in $\cE$, the restriction to analytic (or Borel) sets in Theorem~\ref{thm:analytic} cannot simply be omitted: as observed by Banakh, G\l{}\k{a}b, Jab\l{}o\'nska, and Swaczyna~\cite{BanakhGlabJablonskaSwaczyna2021}, Corollary~\ref{cor:borel-hull} classifies the \emph{Borel-hull} ideal $\cGHN$ unconditionally as $\sigma\overline{\cN} = \cE$ on $\R$. Moreover, the multiscale density-and-category method of Sections~\ref{sec:pruning}--\ref{sec:category} relies only on Haar-measure doubling (for the Lebesgue density theorem), translation invariance, local compactness, and second-countability, suggesting natural extensions to $\R^d$ and more general locally compact Polish groups.
+\end{remark}
+
+\section{Formalization in Lean 4}\label{sec:lean}
+
+The complete proof is formalized in Lean~4 against Mathlib in the single self-contained 2,303-line module \texttt{Mathoverflow290315.lean}, using eleven fine-grained Mathlib imports (four public imports for the theorem statements and seven private imports for the proofs). Table~\ref{tab:lean} summarizes the module structure and line-by-line correspondence with this paper.
+
+\begin{table}[htbp]
+\centering
+\caption{Structure of \texttt{Mathoverflow290315.lean} (2,303 lines).}\label{tab:lean}
+\small
+\begin{tabular}{@{}l r >{\raggedright\arraybackslash}p{0.58\textwidth}@{}}
+\toprule
+Section & Lines & Key formalized declarations and mathematical role \\
+\midrule
+1.\ Core $\sigma$-ideals & 44--148 & \texttt{testMeasures}, \texttt{GenHaarNull}, \texttt{CoveredByCompactNull}, $\sigma$-ideal closure and bounded localization \\
+2.\ Topology of $\Prob$ & 150--931 & Portmanteau openness, \texttt{baireSpace\_probabilityMeasure\_real}, dense \texttt{atomicProb} and \texttt{mollifiedProb}, sufficiency (Prop.~\ref{prop:suff}) \\
+3.\ Suslin pruning & 933--1329 & \texttt{pruned}, \texttt{nodeCompact}, \texttt{sliceCompact}, \texttt{exists\_child\_density\_point}, \texttt{konig\_prefix\_chain}, K\"onig convergence (Lem.~\ref{lem:konig}) \\
+4.\ Category \& cells & 1331--1968 & \texttt{lintegral\_translate\_Ioo}, \texttt{exists\_init\_cell}, \texttt{exists\_next\_cell}, \texttt{Cell}, \texttt{exists\_disjoint\_cells}, meagerness (Thm.~\ref{thm:meagre}) \\
+5.\ Fat-Cantor $G_\delta$ & 1970--2163 & \texttt{tsum\_geometric\_shift}, \texttt{exists\_borel\_meagre\_null\_not\_covered} (Prop.~\ref{prop:witness}) \\
+6.\ Main theorems & 2165--2303 & \texttt{analytic\_genHaarNull\_iff}, \texttt{borel\_genHaarNull\_iff}, \texttt{borel\_hull\_genHaarNull\_iff\_closed}, \texttt{not\_conjecture\_one}, \texttt{conjecture\_two}, \texttt{borel\_testMeasures\_trichotomy}, \texttt{mathoverflow\_290315}, and axiom checks \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All seven public theorems of \texttt{Mathoverflow290315.lean} (namely \texttt{mathoverflow\_290315}, the analytic and Borel equivalences \texttt{analytic\_genHaarNull\_iff} and \texttt{borel\_genHaarNull\_iff}, the Borel-hull theorem \texttt{borel\_hull\_genHaarNull\_iff\_closed}, the conjecture resolutions \texttt{not\_conjecture\_one} and \texttt{conjecture\_two}, and \texttt{borel\_testMeasures\_trichotomy}) compile with zero warnings and zero \texttt{sorry} declarations, and depend solely on the three standard foundational axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+
+\section*{Acknowledgements}
+
+We thank Taras Banakh for posing MathOverflow question~290315 and the Lean and Mathlib communities for the foundational measure-theoretic, descriptive-set-theoretic, and topological libraries on which the formalization builds.
+
+\begin{thebibliography}{99}
+
+\bibitem{Banakh2018}
+T.~Banakh, \emph{On generically Haar-null sets in the real line}, MathOverflow question~290315, January~9, 2018, \url{https://mathoverflow.net/questions/290315}.
+
+\bibitem{BanakhGlabJablonskaSwaczyna2021}
+T.~Banakh, Sz.~G\l{}\k{a}b, E.~Jab\l{}o\'nska, and J.~Swaczyna, \emph{Haar-$\mathcal{I}$ sets: looking at small sets in Polish groups through compact glasses}, Dissertationes Math.\ \textbf{564} (2021), 1--105.
+
+\bibitem{BartoszynskiShelah1992}
+T.~Bartoszy\'nski and S.~Shelah, \emph{Closed measure zero sets}, Ann.\ Pure Appl.\ Logic \textbf{58} (1992), no.~2, 93--110.
+
+\bibitem{Christensen1972}
+J.~P.~R.~Christensen, \emph{On sets of Haar measure zero in abelian Polish groups}, Israel J.\ Math.\ \textbf{13} (1972), 255--260.
+
+\bibitem{Dodos2004a}
+P.~Dodos, \emph{Dichotomies of the set of test measures of a Haar-null set}, Israel J.\ Math.\ \textbf{144} (2004), 15--28.
+
+\bibitem{Dodos2004b}
+P.~Dodos, \emph{On certain regularity properties of Haar-null sets}, Fund.\ Math.\ \textbf{181} (2004), no.~2, 97--109.
+
+\bibitem{Dodos2009}
+P.~Dodos, \emph{The Steinhaus property and Haar-null sets}, Bull.\ Lond.\ Math.\ Soc.\ \textbf{41} (2009), no.~2, 377--384.
+
+\bibitem{ElekesNagy2020}
+M.~Elekes and D.~Nagy, \emph{Haar null and Haar meager sets: a survey and new results}, Bull.\ Lond.\ Math.\ Soc.\ \textbf{52} (2020), no.~4, 561--619.
+
+\bibitem{HuntSauerYorke1992}
+B.~R.~Hunt, T.~Sauer, and J.~A.~Yorke, \emph{Prevalence: a translation-invariant ``almost every'' on infinite-dimensional spaces}, Bull.\ Amer.\ Math.\ Soc.\ (N.S.) \textbf{27} (1992), no.~2, 217--238.
+
+\bibitem{Kechris1995}
+A.~S.~Kechris, \emph{Classical Descriptive Set Theory}, Graduate Texts in Mathematics, vol.~156, Springer-Verlag, New York, 1995.
+
+\bibitem{Laczkovich1998}
+M.~Laczkovich, \emph{Analytic subgroups of the reals}, Proc.\ Amer.\ Math.\ Soc.\ \textbf{126} (1998), no.~6, 1783--1790.
+
+\bibitem{Oxtoby1980}
+J.~C.~Oxtoby, \emph{Measure and Category}, 2nd ed., Graduate Texts in Mathematics, vol.~2, Springer-Verlag, New York, 1980.
+
+\bibitem{Solecki1994}
+S.~Solecki, \emph{Covering analytic sets by families of closed sets}, J.\ Symbolic Logic \textbf{59} (1994), no.~3, 1022--1031.
+
+\end{thebibliography}
+
+\end{document}
